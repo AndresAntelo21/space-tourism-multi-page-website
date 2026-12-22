@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { motion } from "motion/react";
 import { destinations, crew, technology } from "./data.json";
@@ -17,19 +17,56 @@ const groups = [[], destinations, crew, technology];
 const slug = (name: string) => name.toLowerCase().replaceAll(" ", "-");
 function Header({ section }: { section: number }) {
   const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const nav = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const content = document.querySelector<HTMLElement>(".content")!;
+    content.inert = true;
+    nav.current?.querySelector("a")?.focus();
+
+    const mobile = window.matchMedia("(max-width: 720px)");
+    function closeOnResize() {
+      if (!mobile.matches) {
+        if (document.activeElement === toggle.current)
+          nav.current?.querySelector("a")?.focus();
+        setOpen(false);
+      }
+    }
+    mobile.addEventListener("change", closeOnResize);
+    return () => {
+      content.inert = false;
+      mobile.removeEventListener("change", closeOnResize);
+    };
+  }, [open]);
+
   return (
     <header
       onKeyDown={(e) => {
+        if (!open) return;
         if (e.key === "Escape") {
           setOpen(false);
-          document.querySelector<HTMLButtonElement>(".menu")?.focus();
+          toggle.current?.focus();
+        }
+        if (e.key === "Tab") {
+          const last =
+            nav.current?.querySelector<HTMLAnchorElement>("a:last-child");
+          if (e.shiftKey && e.target === toggle.current) {
+            e.preventDefault();
+            last?.focus();
+          } else if (!e.shiftKey && e.target === last) {
+            e.preventDefault();
+            toggle.current?.focus();
+          }
         }
       }}
     >
-      <Link to="/" aria-label="Home">
+      <Link inert={open} to="/" aria-label="Home">
         <img className="logo" src="/assets/shared/logo.svg" alt="" />
       </Link>
       <button
+        ref={toggle}
         className="menu"
         aria-expanded={open}
         aria-controls="navigation"
@@ -45,7 +82,7 @@ function Header({ section }: { section: number }) {
           alt=""
         />
       </button>
-      <nav id="navigation" className={open ? "open" : ""}>
+      <nav ref={nav} id="navigation" className={open ? "open" : ""}>
         {pages.map((page, i) => (
           <Link
             key={page}
@@ -65,7 +102,7 @@ function Home() {
   return (
     <main>
       <div>
-        <h1>
+        <h1 tabIndex={-1}>
           So, you want to travel to <span>Space</span>
         </h1>
         <p>
@@ -100,7 +137,7 @@ function Details({ section, index }: { section: number; index: number }) {
   const images = item.images;
   return (
     <main>
-      <h1>
+      <h1 tabIndex={-1}>
         <b>0{section}</b>
         {titles[section]}
       </h1>
@@ -135,7 +172,7 @@ function Details({ section, index }: { section: number; index: number }) {
             {section !== 1 && (
               <small>{"role" in item ? item.role : "The terminology..."}</small>
             )}
-            <h2>{item.name}</h2>
+            <h2 tabIndex={-1}>{item.name}</h2>
             <p>{"bio" in item ? item.bio : item.description}</p>
             {"distance" in item && (
               <dl>
@@ -161,7 +198,7 @@ function NotFound() {
   return (
     <main>
       <div>
-        <h1>
+        <h1 tabIndex={-1}>
           Page not found <span>404</span>
         </h1>
         <p>
@@ -177,7 +214,9 @@ function NotFound() {
 }
 
 export default function App() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
+  const previous = useRef({ location, section: -1 });
   const [page, id, extra] = pathname.slice(1).replace(/\/$/, "").split("/");
   const route = pages.indexOf(page || "home");
   const index = id ? groups[route]?.findIndex((x) => slug(x.name) === id) : 0;
@@ -189,11 +228,18 @@ export default function App() {
         : (groups[section][index]?.name ?? "Home")) + " | Space Tourism";
   }, [section, index]);
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [section]);
+    const from = previous.current;
+    previous.current = { location, section };
+    if (from.location === location) return;
+    const detail = section > 0 && from.section === section;
+    if (!detail) window.scrollTo(0, 0);
+    document
+      .querySelector<HTMLElement>(detail ? "main h2" : "main h1")
+      ?.focus({ preventScroll: !detail });
+  }, [location, section]);
   return (
     <div className={"page " + (pages[section] ?? "home")}>
-      <Header key={"header-" + section} section={section} />
+      <Header key={location.key} section={section} />
       <motion.div
         className="content"
         key={section}
