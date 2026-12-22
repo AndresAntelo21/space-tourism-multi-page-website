@@ -208,6 +208,9 @@ picture img {
 .choices {
   gap: 32px;
 }
+.destination picture img {
+  aspect-ratio: 1;
+}
 .destination .choices {
   height: 32px;
   color: var(--blue);
