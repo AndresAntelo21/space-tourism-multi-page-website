@@ -508,6 +508,9 @@ small {
     gap: 32px;
     background: #0b0d1726;
   }
+  html:has(nav.open) {
+    overflow: hidden;
+  }
   nav.open {
     display: flex;
   }
