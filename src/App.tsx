@@ -162,31 +162,34 @@ function Details({ section, index }: { section: number; index: number }) {
         </motion.picture>
         <div className="details">
           {section === 1 && controls}
-          <motion.article
-            aria-live="polite"
-            key={index}
-            initial={!reduceMotion && { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-          >
-            {section !== 1 && (
-              <small>{"role" in item ? item.role : "The terminology..."}</small>
-            )}
-            <h2 tabIndex={-1}>{item.name}</h2>
-            <p>{"bio" in item ? item.bio : item.description}</p>
-            {"distance" in item && (
-              <dl>
-                <div>
-                  <dt>Avg. distance</dt>
-                  <dd>{item.distance}</dd>
-                </div>
-                <div>
-                  <dt>Est. travel time</dt>
-                  <dd>{item.travel}</dd>
-                </div>
-              </dl>
-            )}
-          </motion.article>
+          <article aria-live="polite">
+            <motion.div
+              key={index}
+              initial={!reduceMotion && { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4 }}
+            >
+              {section !== 1 && (
+                <small>
+                  {"role" in item ? item.role : "The terminology..."}
+                </small>
+              )}
+              <h2>{item.name}</h2>
+              <p>{"bio" in item ? item.bio : item.description}</p>
+              {"distance" in item && (
+                <dl>
+                  <div>
+                    <dt>Avg. distance</dt>
+                    <dd>{item.distance}</dd>
+                  </div>
+                  <div>
+                    <dt>Est. travel time</dt>
+                    <dd>{item.travel}</dd>
+                  </div>
+                </dl>
+              )}
+            </motion.div>
+          </article>
           {section === 2 && controls}
         </div>
         {section === 3 && controls}
@@ -232,10 +235,11 @@ export default function App() {
     previous.current = { location, section };
     if (from.location === location) return;
     const detail = section > 0 && from.section === section;
-    if (!detail) window.scrollTo(0, 0);
+    if (detail) return;
+    window.scrollTo(0, 0);
     document
-      .querySelector<HTMLElement>(detail ? "main h2" : "main h1")
-      ?.focus({ preventScroll: !detail });
+      .querySelector<HTMLElement>("main h1")
+      ?.focus({ preventScroll: true });
   }, [location, section]);
   return (
     <div className={"page " + (pages[section] ?? "home")}>
